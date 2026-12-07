@@ -1,0 +1,7 @@
+{
+    "files": {
+        "solution": ["shellcheck_warnings.sh"],
+        "test": ["shellcheck_warnings.bats"],
+        "example": [".meta/example.sh"]
+    }
+}

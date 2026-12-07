@@ -61,3 +61,30 @@ test_expected_minutes_in_oven() { # @test
 ```
 
 The number is reported as `task_id` for that test in `results.json`.
+
+## Warnings from ShellCheck
+
+The runner runs [ShellCheck] on the solution's files while the tests run, with the same options as the Bash analyzer.
+The solution's files are the ones listed under `files.solution` in `.meta/config.json`, or `<slug>.sh` if there is no config file.
+ShellCheck never sees the test file.
+
+If ShellCheck finds anything, `results.json` gets a top-level `warnings` key, as set out in the [test runner interface][interface].
+Each warning's message starts with ShellCheck's code and level:
+
+```json
+"warnings": [
+  {
+    "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
+    "file": "two_fer.sh",
+    "line": 5,
+    "column": 19
+  }
+]
+```
+
+If ShellCheck finds nothing, the key is left out.
+If ShellCheck is still running 2 seconds after it started, the runner stops it and leaves the key out.
+ShellCheck usually takes about 40 ms, so the tests finish first and the runner doesn't wait for it.
+
+[shellcheck]: https://www.shellcheck.net
+[interface]: https://github.com/exercism/docs/blob/main/building/tooling/test-runners/interface.md

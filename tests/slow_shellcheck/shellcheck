@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+# A stand-in for ShellCheck that takes longer than the time limit in bin/run.sh.
+exec sleep 10

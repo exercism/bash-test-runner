@@ -18,16 +18,16 @@
 INTERFACE_VERSION=3
 
 # ShellCheck runs alongside the tests. If it is still running this many
-# seconds after it started, the runner stops it and reports no warnings.
+# seconds after it started, the runner stops it and reports no lints.
 SHELLCHECK_TIME_LIMIT=2
 
-# Both reports (print_report and error) use this jq code. add_warnings turns
+# Both reports (print_report and error) use this jq code. add_lints turns
 # ShellCheck's findings in $shellcheck (read with --slurpfile) into the
-# "warnings" key of the report. It keeps only the findings in $solution_files
+# "lints" key of the report. It keeps only the findings in $solution_files
 # (one file name per line), so files sourced by the solution are left out.
-# If there are no findings, the report has no "warnings" key.
-WARNINGS_JQ='
-    def add_warnings:
+# If there are no findings, the report has no "lints" key.
+LINTS_JQ='
+    def add_lints:
         ($solution_files | split("\n")) as $files
         | [ $shellcheck[].comments[]?
             | select(.file | IN($files[]))
@@ -38,8 +38,8 @@ WARNINGS_JQ='
                 column
               }
           ]
-        | sort_by(.file, .line, .column, .message) as $warnings
-        | if $warnings == [] then {} else {warnings: $warnings} end;
+        | sort_by(.file, .line, .column, .message) as $lints
+        | if $lints == [] then {} else {lints: $lints} end;
 '
 
 main() {
@@ -317,9 +317,9 @@ error() {
         --arg message "$(< "$output_file")" \
         --slurpfile shellcheck "$shellcheck_file" \
         --arg solution_files "$solution_files" \
-        "$WARNINGS_JQ"'
+        "$LINTS_JQ"'
         {version: $version, status: $status, message: $message}
-        + add_warnings' \
+        + add_lints' \
     > "$json_result_file"
 
     echo "Wrote error report to $json_result_file"
@@ -339,7 +339,7 @@ print_report() {
     #   message, added only if the test failed
     #   task_id, added as a number only if it is not empty
     # The `[ ... ]` around this collects the objects into the "tests" array.
-    # add_warnings, from $WARNINGS_JQ, adds ShellCheck's findings.
+    # add_lints, from $LINTS_JQ, adds ShellCheck's findings.
     #
     # One jq process builds the whole report. Starting a jq process for each
     # test cost about 10 ms per test.
@@ -352,7 +352,7 @@ print_report() {
         --arg bats "$(bats --version)" \
         --slurpfile shellcheck "$shellcheck_file" \
         --arg solution_files "$solution_files" \
-        "$WARNINGS_JQ"'
+        "$LINTS_JQ"'
         {
             version: $version,
             status: $status,
@@ -366,7 +366,7 @@ print_report() {
                 + (if $task_id == "" then {} else {task_id: ($task_id | tonumber)} end)
             ]
         }
-        + add_warnings' \
+        + add_lints' \
         --args "$@"
 }
 

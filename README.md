@@ -62,17 +62,18 @@ test_expected_minutes_in_oven() { # @test
 
 The number is reported as `task_id` for that test in `results.json`.
 
-## Warnings from ShellCheck
+## Lints from ShellCheck
 
 The runner runs [ShellCheck] on the solution's files while the tests run, with the same options as the Bash analyzer.
 The solution's files are the ones listed under `files.solution` in `.meta/config.json`, or `<slug>.sh` if there is no config file.
 ShellCheck never sees the test file.
 
-If ShellCheck finds anything, `results.json` gets a top-level `warnings` key, as set out in the [test runner interface][interface].
-Each warning's message starts with ShellCheck's code and level:
+If ShellCheck finds anything, `results.json` gets a top-level `lints` key.
+Each lint has the same fields as a warning in the `warnings` key of the [test runner interface][interface]. That key is for compiler and interpreter warnings.
+The message starts with ShellCheck's code and level:
 
 ```json
-"warnings": [
+"lints": [
   {
     "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
     "file": "two_fer.sh",

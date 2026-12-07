@@ -5,30 +5,30 @@
     {
       "name": "say hello",
       "status": "pass",
-      "test_code": "run bash shellcheck_warnings.sh\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"Hello, World!\" ]"
+      "test_code": "run bash shellcheck_lints.sh\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"Hello, World!\" ]"
     },
     {
       "name": "say hello to a name",
       "status": "pass",
-      "test_code": "name=Alice\nrun bash shellcheck_warnings.sh $name\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"Hello, Alice!\" ]"
+      "test_code": "name=Alice\nrun bash shellcheck_lints.sh $name\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"Hello, Alice!\" ]"
     }
   ],
-  "warnings": [
+  "lints": [
     {
       "message": "SC2116 (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.",
-      "file": "shellcheck_warnings.sh",
+      "file": "shellcheck_lints.sh",
       "line": 4,
       "column": 10
     },
     {
       "message": "SC2027 (warning): The surrounding quotes actually unquote this. Remove or escape them.",
-      "file": "shellcheck_warnings.sh",
+      "file": "shellcheck_lints.sh",
       "line": 5,
       "column": 19
     },
     {
       "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
-      "file": "shellcheck_warnings.sh",
+      "file": "shellcheck_lints.sh",
       "line": 5,
       "column": 19
     }

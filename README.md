@@ -70,12 +70,12 @@ ShellCheck never sees the test file.
 
 If ShellCheck finds anything, `results.json` gets a top-level `lints` key.
 Each lint has the same fields as a warning in the `warnings` key of the [test runner interface][interface]. That key is for compiler and interpreter warnings.
-The message starts with ShellCheck's code and level:
+The message is markdown. It starts with ShellCheck's code, linked to the code's page on the ShellCheck wiki, and the finding's level:
 
 ```json
 "lints": [
   {
-    "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
+    "message": "[SC2086](https://www.shellcheck.net/wiki/SC2086) (info): Double quote to prevent globbing and word splitting.",
     "file": "two_fer.sh",
     "line": 5,
     "column": 19

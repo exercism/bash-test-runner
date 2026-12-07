@@ -32,7 +32,7 @@ LINTS_JQ='
         | [ $shellcheck[].comments[]?
             | select(.file | IN($files[]))
             | {
-                message: "SC\(.code) (\(.level)): \(.message)",
+                message: "[SC\(.code)](https://www.shellcheck.net/wiki/SC\(.code)) (\(.level)): \(.message)",
                 file,
                 line,
                 column

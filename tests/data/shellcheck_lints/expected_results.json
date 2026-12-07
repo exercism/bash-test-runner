@@ -15,19 +15,19 @@
   ],
   "lints": [
     {
-      "message": "SC2116 (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.",
+      "message": "[SC2116](https://www.shellcheck.net/wiki/SC2116) (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.",
       "file": "shellcheck_lints.sh",
       "line": 4,
       "column": 10
     },
     {
-      "message": "SC2027 (warning): The surrounding quotes actually unquote this. Remove or escape them.",
+      "message": "[SC2027](https://www.shellcheck.net/wiki/SC2027) (warning): The surrounding quotes actually unquote this. Remove or escape them.",
       "file": "shellcheck_lints.sh",
       "line": 5,
       "column": 19
     },
     {
-      "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
+      "message": "[SC2086](https://www.shellcheck.net/wiki/SC2086) (info): Double quote to prevent globbing and word splitting.",
       "file": "shellcheck_lints.sh",
       "line": 5,
       "column": 19

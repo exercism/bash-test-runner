@@ -1,3 +1,7 @@
+# syntax=docker/dockerfile:1
+# The syntax line must come first. ADD --checksum, used below, needs
+# version 1.6 or later of the Dockerfile syntax.
+
 # Debian's bash links against glibc. Alpine's bash links against musl, and
 # musl's memory allocator is slow for the way bats uses bash: bats runs about
 # 2,000 bash commands for each test, and each one allocates and frees memory.
@@ -7,26 +11,26 @@
 # docker image inspect debian:trixie-slim | jq -r '.[0].RepoDigests[0]'
 # and use it in both FROM lines.
 
-# This stage downloads ShellCheck and checks it against the SHA-256 checksums
-# published with the release. To upgrade, change the version and both
-# checksums (they are on the release page, or run sha256sum on the files).
+# This stage downloads ShellCheck for both architectures and keeps the one
+# for the machine that is building the image. ADD checks each download
+# against its SHA-256 checksum. The .tar.gz files need only tar and gzip,
+# which are already in the base image.
+#
+# The checksums come from the sha256 digests that GitHub lists for each asset
+# on the release page, https://github.com/koalaman/shellcheck/releases/tag/v0.11.0
+# To upgrade, change the version in the URLs and the paths below, then
+# replace both checksums with the new release's digests, from its release
+# page or from
+# gh release view v<version> -R koalaman/shellcheck --json assets --jq '.assets[] | "\(.name) \(.digest)"'
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS shellcheck
-ARG SHELLCHECK_VERSION=0.11.0
-ARG SHELLCHECK_SHA256_X86_64=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
-ARG SHELLCHECK_SHA256_AARCH64=12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates curl xz-utils && \
-    case "$(dpkg --print-architecture)" in \
-        amd64) arch=x86_64  sha256=$SHELLCHECK_SHA256_X86_64 ;; \
-        arm64) arch=aarch64 sha256=$SHELLCHECK_SHA256_AARCH64 ;; \
-        *) echo "No ShellCheck build for this architecture" >&2; exit 1 ;; \
-    esac && \
-    file="shellcheck-v${SHELLCHECK_VERSION}.linux.${arch}.tar.xz" && \
-    curl -fsSL -o "/tmp/$file" \
-        "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/$file" && \
-    echo "$sha256  /tmp/$file" | sha256sum --check --strict && \
-    tar -xJf "/tmp/$file" -C /usr/local/bin --strip-components=1 \
-        "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+ADD --checksum=sha256:b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6 \
+    https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz \
+    /tmp/shellcheck-amd64.tar.gz
+ADD --checksum=sha256:68a8133197a50beb8803f8d42f9908d1af1c5540d4bb05fdfca8c1fa47decefc \
+    https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.aarch64.tar.gz \
+    /tmp/shellcheck-arm64.tar.gz
+RUN tar -xzf "/tmp/shellcheck-$(dpkg --print-architecture).tar.gz" \
+        -C /usr/local/bin --strip-components=1 shellcheck-v0.11.0/shellcheck
 
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 

@@ -32,13 +32,17 @@ LINTS_JQ='
         | [ $shellcheck[].comments[]?
             | select(.file | IN($files[]))
             | {
-                message: "[SC\(.code)](https://www.shellcheck.net/wiki/SC\(.code)) (\(.level)): \(.message)",
+                message: "SC\(.code) (\(.level)): \(.message)",
                 file,
-                line,
-                column
+                start_line: .line,
+                start_column: .column,
+                end_line: .endLine,
+                end_column: .endColumn,
+                rule: "SC\(.code)",
+                url: "https://www.shellcheck.net/wiki/SC\(.code)"
               }
           ]
-        | sort_by(.file, .line, .column, .message) as $lints
+        | sort_by(.file, .start_line, .start_column, .message) as $lints
         | if $lints == [] then {} else {lints: $lints} end;
 '
 

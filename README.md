@@ -69,16 +69,22 @@ The solution's files are the ones listed under `files.solution` in `.meta/config
 ShellCheck never sees the test file.
 
 If ShellCheck finds anything, `results.json` gets a top-level `lints` key.
-Each lint has the same fields as a warning in the `warnings` key of the [test runner interface][interface]. That key is for compiler and interpreter warnings.
-The message is markdown. It starts with ShellCheck's code, linked to the code's page on the ShellCheck wiki, and the finding's level:
+Each lint has the fields of a lint in the `lints` key of the [test runner interface][interface].
+The message is plain text. It starts with ShellCheck's code and the finding's level.
+`rule` is ShellCheck's code, and `url` links to the code's page on the ShellCheck wiki.
+Lines and columns count from 1, and the end is the position just after the last character, as ShellCheck reports them:
 
 ```json
 "lints": [
   {
-    "message": "[SC2086](https://www.shellcheck.net/wiki/SC2086) (info): Double quote to prevent globbing and word splitting.",
+    "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
     "file": "two_fer.sh",
-    "line": 5,
-    "column": 19
+    "start_line": 5,
+    "start_column": 19,
+    "end_line": 5,
+    "end_column": 24,
+    "rule": "SC2086",
+    "url": "https://www.shellcheck.net/wiki/SC2086"
   }
 ]
 ```

@@ -15,22 +15,34 @@
   ],
   "lints": [
     {
-      "message": "[SC2116](https://www.shellcheck.net/wiki/SC2116) (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.",
+      "message": "SC2116 (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.",
       "file": "shellcheck_lints.sh",
-      "line": 4,
-      "column": 10
+      "start_line": 4,
+      "start_column": 10,
+      "end_line": 4,
+      "end_column": 23,
+      "rule": "SC2116",
+      "url": "https://www.shellcheck.net/wiki/SC2116"
     },
     {
-      "message": "[SC2027](https://www.shellcheck.net/wiki/SC2027) (warning): The surrounding quotes actually unquote this. Remove or escape them.",
+      "message": "SC2027 (warning): The surrounding quotes actually unquote this. Remove or escape them.",
       "file": "shellcheck_lints.sh",
-      "line": 5,
-      "column": 19
+      "start_line": 5,
+      "start_column": 19,
+      "end_line": 5,
+      "end_column": 24,
+      "rule": "SC2027",
+      "url": "https://www.shellcheck.net/wiki/SC2027"
     },
     {
-      "message": "[SC2086](https://www.shellcheck.net/wiki/SC2086) (info): Double quote to prevent globbing and word splitting.",
+      "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
       "file": "shellcheck_lints.sh",
-      "line": 5,
-      "column": 19
+      "start_line": 5,
+      "start_column": 19,
+      "end_line": 5,
+      "end_column": 24,
+      "rule": "SC2086",
+      "url": "https://www.shellcheck.net/wiki/SC2086"
     }
   ]
 }

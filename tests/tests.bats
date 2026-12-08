@@ -14,6 +14,7 @@ actual_matches_expected() {
     [[ "$(jq .version "$actual")" == "$(jq .version "$expected")" ]] &&
     [[ "$(jq .status "$actual")" == "$(jq .status "$expected")" ]] &&
     [[ "$(jq .tests "$actual")" == "$(jq .tests "$expected")" ]] &&
+    [[ "$(jq .lints "$actual")" == "$(jq .lints "$expected")" ]] &&
     [[ -n "$(jq '."test-environment".bash' "$actual")" ]] &&
     [[ -n "$(jq '."test-environment".bats' "$actual")" ]]
 }
@@ -87,4 +88,24 @@ actual_matches_expected() {
 
     [[ "$status" -eq 0 ]]
     actual_matches_expected "$TEST_DIR/results.json" "$TEST_DIR/expected_results.json"
+}
+
+@test "ShellCheck's findings in the solution are reported as lints" {
+    TEST="shellcheck_lints"
+    TEST_DIR="$DATA_DIR/$TEST"
+    run "$RUN_SCRIPT" "$TEST" "$TEST_DIR" "$TEST_DIR"
+
+    [[ "$status" -eq 0 ]]
+    actual_matches_expected "$TEST_DIR/results.json" "$TEST_DIR/expected_results.json"
+}
+
+@test "if ShellCheck runs out of time, there are no lints" {
+    TEST="shellcheck_lints"
+    TEST_DIR="$DATA_DIR/$TEST"
+
+    PATH="$PWD/tests/slow_shellcheck:$PATH" run "$RUN_SCRIPT" "$TEST" "$TEST_DIR" "$TEST_DIR"
+
+    [[ "$status" -eq 0 ]]
+    [[ "$(jq .status "$TEST_DIR/results.json")" == '"pass"' ]]
+    [[ "$(jq .lints "$TEST_DIR/results.json")" == null ]]
 }

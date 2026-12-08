@@ -17,6 +17,35 @@
 # https://github.com/exercism/docs/blob/main/building/tooling/test-runners/interface.md
 INTERFACE_VERSION=3
 
+# ShellCheck runs alongside the tests. If it is still running this many
+# seconds after it started, the runner stops it and reports no lints.
+SHELLCHECK_TIME_LIMIT=2
+
+# Both reports (print_report and error) use this jq code. add_lints turns
+# ShellCheck's findings in $shellcheck (read with --slurpfile) into the
+# "lints" key of the report. It keeps only the findings in $solution_files
+# (one file name per line), so files sourced by the solution are left out.
+# If there are no findings, the report has no "lints" key.
+LINTS_JQ='
+    def add_lints:
+        ($solution_files | split("\n")) as $files
+        | [ $shellcheck[].comments[]?
+            | select(.file | IN($files[]))
+            | {
+                message: "SC\(.code) (\(.level)): \(.message)",
+                file,
+                start_line: .line,
+                start_column: .column,
+                end_line: .endLine,
+                end_column: .endColumn,
+                rule: "SC\(.code)",
+                url: "https://www.shellcheck.net/wiki/SC\(.code)"
+              }
+          ]
+        | sort_by(.file, .start_line, .start_column, .message) as $lints
+        | if $lints == [] then {} else {lints: $lints} end;
+'
+
 main() {
     if (($# < 3)) || [[ $1 == '-h' ]]; then
         echo "usage: $0 <exercise_slug> <solution_directory> <output_directory>"
@@ -46,8 +75,67 @@ main() {
     local -A test_bodies    # populated in get_test_bodies
     local -A task_ids       # populated in get_test_bodies
 
+    local shellcheck_file="$output_dir/shellcheck.json"
+    local solution_files    # populated in start_shellcheck
+    local shellcheck_pid    # populated in start_shellcheck
+
+    start_shellcheck "$slug" "$solution_dir" "$shellcheck_file"
     run_tests "$slug" "$solution_dir" "$output_file"
+    finish_shellcheck "$shellcheck_file"
     build_report "$output_file" "$json_result_file"
+}
+
+start_shellcheck() {
+    # Start ShellCheck in the background on the solution's files, with the
+    # options used by the Bash analyzer. It writes its findings to
+    # $shellcheck_file while the tests run.
+
+    local slug="$1"
+    local solution_dir="$2"
+    local shellcheck_file="$3"
+
+    : > "$shellcheck_file"
+
+    local files=()
+    if [[ -f "$solution_dir/.meta/config.json" ]]; then
+        readarray -t files < <(jq -r '.files.solution[]?' "$solution_dir/.meta/config.json")
+    else
+        files=("${slug//-/_}.sh")
+    fi
+
+    local file existing=()
+    for file in "${files[@]}"; do
+        [[ -f "$solution_dir/$file" ]] && existing+=("$file")
+    done
+    solution_files=$(printf '%s\n' "${existing[@]}")
+
+    ((${#existing[@]} > 0)) || return 0
+
+    (
+        cd "$solution_dir" &&
+        timeout --kill-after=1 "$SHELLCHECK_TIME_LIMIT" \
+            shellcheck --shell=bash --external-sources --check-sourced \
+                       --norc --format=json1 "${existing[@]}"
+    ) > "$shellcheck_file" 2> /dev/null &
+    shellcheck_pid=$!
+}
+
+finish_shellcheck() {
+    # Wait for ShellCheck to finish. It exits with 0 if it found nothing and
+    # 1 if it found something. Any other status means that it failed or ran
+    # out of time, so its output is thrown away.
+
+    local shellcheck_file="$1"
+
+    [[ -n ${shellcheck_pid:-} ]] || return 0
+
+    local status=0
+    wait "$shellcheck_pid" || status=$?
+
+    if ((status > 1)); then
+        echo "ShellCheck failed or ran out of time (exit status $status)."
+        : > "$shellcheck_file"
+    fi
 }
 
 run_tests() {
@@ -231,7 +319,11 @@ error() {
         --argjson version "$INTERFACE_VERSION" \
         --arg status "error" \
         --arg message "$(< "$output_file")" \
-        '{version: $version, status: $status, message: $message}' \
+        --slurpfile shellcheck "$shellcheck_file" \
+        --arg solution_files "$solution_files" \
+        "$LINTS_JQ"'
+        {version: $version, status: $status, message: $message}
+        + add_lints' \
     > "$json_result_file"
 
     echo "Wrote error report to $json_result_file"
@@ -251,6 +343,7 @@ print_report() {
     #   message, added only if the test failed
     #   task_id, added as a number only if it is not empty
     # The `[ ... ]` around this collects the objects into the "tests" array.
+    # add_lints, from $LINTS_JQ, adds ShellCheck's findings.
     #
     # One jq process builds the whole report. Starting a jq process for each
     # test cost about 10 ms per test.
@@ -261,7 +354,10 @@ print_report() {
         --arg status "$status" \
         --arg bash "$BASH_VERSION" \
         --arg bats "$(bats --version)" \
-        '{
+        --slurpfile shellcheck "$shellcheck_file" \
+        --arg solution_files "$solution_files" \
+        "$LINTS_JQ"'
+        {
             version: $version,
             status: $status,
             "test-environment": {bash: $bash, bats: $bats},
@@ -273,7 +369,8 @@ print_report() {
                 + (if $test_status == "fail" then {message: $message} else {} end)
                 + (if $task_id == "" then {} else {task_id: ($task_id | tonumber)} end)
             ]
-        }' \
+        }
+        + add_lints' \
         --args "$@"
 }
 

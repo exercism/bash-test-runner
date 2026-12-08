@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "status": "pass",
+  "tests": [
+    {
+      "name": "say hello",
+      "status": "pass",
+      "test_code": "run bash shellcheck_lints.sh\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"Hello, World!\" ]"
+    },
+    {
+      "name": "say hello to a name",
+      "status": "pass",
+      "test_code": "name=Alice\nrun bash shellcheck_lints.sh $name\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"Hello, Alice!\" ]"
+    }
+  ],
+  "lints": [
+    {
+      "message": "SC2116 (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.",
+      "file": "shellcheck_lints.sh",
+      "start_line": 4,
+      "start_column": 10,
+      "end_line": 4,
+      "end_column": 23,
+      "rule": "SC2116",
+      "url": "https://www.shellcheck.net/wiki/SC2116"
+    },
+    {
+      "message": "SC2027 (warning): The surrounding quotes actually unquote this. Remove or escape them.",
+      "file": "shellcheck_lints.sh",
+      "start_line": 5,
+      "start_column": 19,
+      "end_line": 5,
+      "end_column": 24,
+      "rule": "SC2027",
+      "url": "https://www.shellcheck.net/wiki/SC2027"
+    },
+    {
+      "message": "SC2086 (info): Double quote to prevent globbing and word splitting.",
+      "file": "shellcheck_lints.sh",
+      "start_line": 5,
+      "start_column": 19,
+      "end_line": 5,
+      "end_column": 24,
+      "rule": "SC2086",
+      "url": "https://www.shellcheck.net/wiki/SC2086"
+    }
+  ]
+}

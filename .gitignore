@@ -1,5 +1,6 @@
 tests/**/results.json
 tests/**/results.out
+tests/**/shellcheck.json
 
 # vim
 .*.sw?

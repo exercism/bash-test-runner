@@ -1,0 +1,7 @@
+{
+    "files": {
+        "solution": ["shellcheck_lints.sh"],
+        "test": ["shellcheck_lints.bats"],
+        "example": [".meta/example.sh"]
+    }
+}

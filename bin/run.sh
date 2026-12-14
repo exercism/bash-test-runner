@@ -15,7 +15,13 @@
 
 # the version of the test-runner interface:
 # https://github.com/exercism/docs/blob/main/building/tooling/test-runners/interface.md
-INTERFACE_VERSION=3
+readonly INTERFACE_VERSION=3
+
+# the interface limits the per-test "output" to this many characters
+readonly OUTPUT_LIMIT=500
+
+BIN_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly BIN_DIR
 
 main() {
     if (($# < 3)) || [[ $1 == '-h' ]]; then
@@ -72,12 +78,13 @@ run_tests() {
 
     if [[ -e "$test_file" ]]; then
         contents=$( < "$test_file" )
+        # shellcheck disable=SC2001 disable=SC2016
         sed 's/(load bats-extra)\.bash/$1/' > "$test_file" <<< "$contents"
     fi
 
     echo "Test output:"
 
-    bats --tap "$test_file" 2>&1 | tee "$output_file" || true
+    bats --formatter "$BIN_DIR/formatter.sh" "$test_file" 2>&1 | tee "$output_file" || true
 
     get_test_bodies "$test_file"
 
@@ -161,23 +168,52 @@ build_report() {
 
     echo "Tried to run $test_count tests according to TAP plan."
 
-    # `results` is a flat array that holds 5 elements for each test, in order:
+    # `results` is a flat array that holds 6 elements for each test, in order:
     #   1. the test name
     #   2. the status, "pass" or "fail"
     #   3. the test code (the body of the test)
     #   4. the error message (empty if the test passed)
     #   5. the task id (empty if the test has no "task:" tag)
-    # So test 1 is results[0..4], test 2 is results[5..9], and so on.
-    # print_report turns each chunk of 5 into one test object.
+    #   6. the user's output (empty if nothing was printed to fd 3)
+    # So test 1 is results[0..5], test 2 is results[6..11], and so on.
+    # print_report turns each chunk of 6 into one test object.
     local results=()
     local status="pass"
     local test_body task_id
 
-    for ((i = 1; i < ${#output[@]}; i++)); do
-        # skip stray diagnostics, such as "# tags: task:1" after a passing test
-        [[ ${output[$i]} == "#"* ]] && continue
+    # Set while inside a test, between its "begin" line and its result line.
+    local number="" name=""
+    # Lines the user printed to file descriptor 3.
+    local printed=""
+    local line
 
-        if [[ ${output[$i]} =~ ^(not )?ok\ [0-9]+\ (.*)$ ]]; then
+    local begin_re='^begin ([0-9]+) (.*)$'
+    local result_re='^(not )?ok [0-9]+ (.*)$'
+
+    for ((i = 1; i < ${#output[@]}; i++)); do
+        line=${output[$i]}
+
+        if [[ -n $number ]]; then
+            # Only this test's own result line ends the test. It may be glued
+            # to output that did not end with a newline.
+            if [[ $line =~ ^(.*)"not ok $number $name"(" # "(.*))?$ ]]; then
+                local failed="not "
+            elif [[ $line =~ ^(.*)"ok $number $name"(" # "(.*))?$ ]]; then
+                local failed=""
+            else
+                capture_output "$line"
+                continue
+            fi
+            [[ -n ${BASH_REMATCH[1]} ]] && capture_output "${BASH_REMATCH[1]}"
+            local test_name="$name${BASH_REMATCH[2]}"
+        elif [[ $line =~ $begin_re ]]; then
+            number=${BASH_REMATCH[1]}
+            name=${BASH_REMATCH[2]}
+            continue
+        elif [[ $line == "suite "* || $line == "#"* ]]; then
+            # skip stray diagnostics, such as "# tags: task:1" after a passing test
+            continue
+        elif [[ $line =~ $result_re ]]; then
             local failed="${BASH_REMATCH[1]}"
             local test_name="${BASH_REMATCH[2]}"
         else
@@ -185,11 +221,14 @@ build_report() {
             return 1
         fi
 
+        number=""
+
         test_body=${test_bodies[$test_name]:-}
         task_id=${task_ids[$test_name]:-}
 
         if [[ -z $failed ]]; then
-            results+=("$test_name" "pass" "$test_body" "" "$task_id")
+            truncate_output
+            results+=("$test_name" "pass" "$test_body" "" "$task_id" "$printed")
         else
             status="fail"
 
@@ -205,17 +244,42 @@ build_report() {
                 fi
             done
 
-            results+=("$test_name" "fail" "$test_body" "$error_message" "$task_id")
+            truncate_output
+            results+=("$test_name" "fail" "$test_body" "$error_message" "$task_id" "$printed")
 
             ((i = j - 1))
         fi
+
+        printed=""
     done
+
+    # a test that started but never reported a result
+    if [[ -n $number ]]; then
+        error "$output_file" "$json_result_file"
+        return 1
+    fi
 
     print_report "$status" "${results[@]}" > "$json_result_file"
 
     echo "Wrote report to $json_result_file"
 
     return 0
+}
+
+capture_output() {
+    # Append a line to the caller's "printed" variable.
+    # Stop collecting once it is over the limit.
+    ((${#printed} > OUTPUT_LIMIT + 1)) || printed+="$1"$'\n'
+}
+
+truncate_output() {
+    # Trim the caller's "printed" variable to the limit. It is modified in
+    # place to avoid starting a subshell for each test.
+    printed=${printed%$'\n'}
+    if ((${#printed} > OUTPUT_LIMIT)); then
+        local notice=$'\n'"Output was truncated. Please limit to $OUTPUT_LIMIT chars"
+        printed=${printed:0:OUTPUT_LIMIT-${#notice}}$notice
+    fi
 }
 
 error() {
@@ -230,7 +294,7 @@ error() {
     jq  --null-input \
         --argjson version "$INTERFACE_VERSION" \
         --arg status "error" \
-        --arg message "$(< "$output_file")" \
+        --arg message "$(sed -E '/^(suite|begin [0-9]+) /d' "$output_file")" \
         '{version: $version, status: $status, message: $message}' \
     > "$json_result_file"
 
@@ -239,17 +303,18 @@ error() {
 
 print_report() {
     # Print the complete result JSON, given the overall status and the
-    # `results` array from build_report (5 elements per test).
+    # `results` array from build_report (6 elements per test).
     #
     # The elements reach jq through `--args`, so jq sees them as the array
-    # $ARGS.positional, called $fields below. `range(0; $fields | length; 5)`
-    # gives the index of the first element of each test (0, 5, 10, ...). For
-    # each index $i, jq takes the slice $fields[$i:$i + 5] and names its
-    # elements $name, $test_status, $code, $message and $task_id. From those
-    # it builds one test object:
+    # $ARGS.positional, called $fields below. `range(0; $fields | length; 6)`
+    # gives the index of the first element of each test (0, 6, 12, ...). For
+    # each index $i, jq takes the slice $fields[$i:$i + 6] and names its
+    # elements $name, $test_status, $code, $message, $task_id and $output.
+    # From those it builds one test object:
     #   name, status and test_code always
     #   message, added only if the test failed
     #   task_id, added as a number only if it is not empty
+    #   output, added only if it is not empty
     # The `[ ... ]` around this collects the objects into the "tests" array.
     #
     # One jq process builds the whole report. Starting a jq process for each
@@ -267,11 +332,12 @@ print_report() {
             "test-environment": {bash: $bash, bats: $bats},
             tests: [
                 $ARGS.positional as $fields
-                | range(0; $fields | length; 5) as $i
-                | $fields[$i:$i + 5] as [$name, $test_status, $code, $message, $task_id]
+                | range(0; $fields | length; 6) as $i
+                | $fields[$i:$i + 6] as [$name, $test_status, $code, $message, $task_id, $output]
                 | {name: $name, status: $test_status, test_code: $code}
                 + (if $test_status == "fail" then {message: $message} else {} end)
                 + (if $task_id == "" then {} else {task_id: ($task_id | tonumber)} end)
+                + (if $output == "" then {} else {output: $output} end)
             ]
         }' \
         --args "$@"

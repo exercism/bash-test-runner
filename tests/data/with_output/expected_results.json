@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "status": "fail",
+  "test-environment": {
+    "bash": "5.3.20(1)-release",
+    "bats": "Bats 1.14.0"
+  },
+  "tests": [
+    {
+      "name": "solution prints to fd 3",
+      "status": "pass",
+      "test_code": "run bash with_output.sh\n[[ $output == \"Hello, World!\" ]]",
+      "output": "debug from the solution"
+    },
+    {
+      "name": "failing test with output",
+      "status": "fail",
+      "test_code": "echo \"first line\" >&3\necho \"# looks like a diagnostic\" >&3\nfalse",
+      "message": "(in test file with_output.bats, line 11)\n  `false' failed\n",
+      "output": "first line\n# looks like a diagnostic"
+    },
+    {
+      "name": "output of a test that follows a failure",
+      "status": "pass",
+      "test_code": "echo \"# also looks like a diagnostic\" >&3\necho \"ok 3 not the result line\" >&3",
+      "output": "# also looks like a diagnostic\nok 3 not the result line"
+    },
+    {
+      "name": "output without a trailing newline",
+      "status": "pass",
+      "test_code": "printf 'no newline' >&3",
+      "output": "no newline"
+    },
+    {
+      "name": "long output is truncated",
+      "status": "pass",
+      "test_code": "printf '%0600d\\n' 0 >&3",
+      "output": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\nOutput was truncated. Please limit to 500 chars"
+    },
+    {
+      "name": "no output",
+      "status": "pass",
+      "test_code": "true"
+    }
+  ]
+}

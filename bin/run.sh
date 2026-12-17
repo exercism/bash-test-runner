@@ -186,6 +186,7 @@ build_report() {
     # Lines the user printed to file descriptor 3.
     local printed=""
     local line
+    local parsed_count=0
 
     local begin_re='^begin ([0-9]+) (.*)$'
     local result_re='^(not )?ok [0-9]+ (.*)$'
@@ -216,6 +217,14 @@ build_report() {
         elif [[ $line =~ $result_re ]]; then
             local failed="${BASH_REMATCH[1]}"
             local test_name="${BASH_REMATCH[2]}"
+        elif ((parsed_count == test_count)) && [[ -z $line ]]; then
+            continue
+        elif ((parsed_count == test_count)) && [[ $line == "The following warnings were encountered during tests:" ]]; then
+            # After all tests have reported, Bats may append a warning block
+            # (e.g. BW01 for exit 127 or BW02); ignore it so we still report
+            # the parsed test results rather than failing as a runner error.
+            # See: https://bats-core.readthedocs.io/en/stable/warnings/index.html
+            break
         else
             error "$output_file" "$json_result_file"
             return 1
@@ -250,6 +259,7 @@ build_report() {
             ((i = j - 1))
         fi
 
+        ((++parsed_count))
         printed=""
     done
 

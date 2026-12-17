@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "status": "fail",
+  "test-environment": {
+    "bash": "5.3.20(1)-release",
+    "bats": "Bats 1.14.0"
+  },
+  "tests": [
+    {
+      "name": "command not found triggers BW01",
+      "status": "fail",
+      "test_code": "run bash bats_warning.sh\nassert_success\nassert_output \"Hello, World!\"",
+      "message": "(from function `assert_success' in file bats-extra.bash, line 409,\n in test file bats_warning.bats, line 6)\n  `assert_success' failed\n\n-- command failed --\nstatus : 127\noutput : bats_warning.sh: line 3: ecoh: command not found\n--\n\n"
+    },
+    {
+      "name": "second test still runs",
+      "status": "pass",
+      "test_code": "run true\nassert_success"
+    }
+  ]
+}

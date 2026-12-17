@@ -1,8 +1,10 @@
 #!/usr/bin/env bats
+load bats-extra
 
 @test "solution prints to fd 3" {
     run bash with_output.sh
-    [[ $output == "Hello, World!" ]]
+    assert_success
+    assert_output "Hello, World!"
 }
 
 @test "failing test with output" {

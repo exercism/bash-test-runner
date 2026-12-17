@@ -7,20 +7,20 @@ load bats-extra
 @test "say one" {
   #[[ $BATS_RUN_SKIPPED == "true" ]] || skip
   run bash middle_fails.sh one
-  [ "$status" -eq 0 ]
-  [ "$output" == "one" ]
+  assert_success
+  assert_output "one"
 }
 
 @test "say two" {
   [[ $BATS_RUN_SKIPPED == "true" ]] || skip
   run bash middle_fails.sh two
-  [ "$status" -eq 0 ]
-  [ "$output" == "two" ]
+  assert_success
+  assert_output "two"
 }
 
 @test "say three" {
   [[ $BATS_RUN_SKIPPED == "true" ]] || skip
   run bash middle_fails.sh three
-  [ "$status" -eq 0 ]
-  [ "$output" == "three" ]
+  assert_success
+  assert_output "three"
 }

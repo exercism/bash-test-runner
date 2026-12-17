@@ -1,21 +1,25 @@
 {
   "version": 3,
   "status": "pass",
+  "test-environment": {
+    "bash": "5.3.20(1)-release",
+    "bats": "Bats 1.14.0"
+  },
   "tests": [
     {
       "name": "say one",
       "status": "pass",
-      "test_code": "run bash three_passing.sh one\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"one\" ]"
+      "test_code": "run bash three_passing.sh one\nassert_success\nassert_output \"one\""
     },
     {
       "name": "say two",
       "status": "pass",
-      "test_code": "run bash three_passing.sh two\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"two\" ]"
+      "test_code": "run bash three_passing.sh two\nassert_success\nassert_output \"two\""
     },
     {
       "name": "say three",
       "status": "pass",
-      "test_code": "run bash three_passing.sh three\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"three\" ]"
+      "test_code": "run bash three_passing.sh three\nassert_success\nassert_output \"three\""
     }
   ]
 }

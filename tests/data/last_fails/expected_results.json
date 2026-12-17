@@ -1,22 +1,26 @@
 {
   "version": 3,
   "status": "fail",
+  "test-environment": {
+    "bash": "5.3.20(1)-release",
+    "bats": "Bats 1.14.0"
+  },
   "tests": [
     {
       "name": "say one",
       "status": "pass",
-      "test_code": "run bash last_fails.sh one\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"one\" ]"
+      "test_code": "run bash last_fails.sh one\nassert_success\nassert_output \"one\""
     },
     {
       "name": "say two",
       "status": "pass",
-      "test_code": "run bash last_fails.sh two\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"two\" ]"
+      "test_code": "run bash last_fails.sh two\nassert_success\nassert_output \"two\""
     },
     {
       "name": "say three",
       "status": "fail",
-      "test_code": "run bash last_fails.sh three\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"three\" ]",
-      "message": "(in test file last_fails_test.sh, line 26)\n  `[ \"$output\" == \"three\" ]' failed\n"
+      "test_code": "run bash last_fails.sh three\nassert_success\nassert_output \"three\"",
+      "message": "(from function `assert_output' in file bats-extra.bash, line 394,\n in test file last_fails_test.sh, line 27)\n  `assert_output \"three\"' failed\n\n-- output differs --\nexpected : three\nactual   : four\n--\n\n"
     }
   ]
 }

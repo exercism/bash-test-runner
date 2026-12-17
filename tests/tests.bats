@@ -68,7 +68,7 @@ actual_matches_expected() {
     TEST_DIR="$DATA_DIR/$TEST"
     run "$RUN_SCRIPT" "$TEST" "$TEST_DIR" "$TEST_DIR"
 
-    [[ "$status" -ne 0 ]]
+    [[ "$status" -eq 0 ]]
     actual_matches_expected "$TEST_DIR/results.json" "$TEST_DIR/expected_results.json"
 }
 
@@ -91,6 +91,15 @@ actual_matches_expected() {
 
 @test "output written to fd 3" {
     TEST="with_output"
+    TEST_DIR="$DATA_DIR/$TEST"
+    run "$RUN_SCRIPT" "$TEST" "$TEST_DIR" "$TEST_DIR"
+
+    [[ "$status" -eq 0 ]]
+    actual_matches_expected "$TEST_DIR/results.json" "$TEST_DIR/expected_results.json"
+}
+
+@test "trailing bats warning block (BW01)" {
+    TEST="bats_warning"
     TEST_DIR="$DATA_DIR/$TEST"
     run "$RUN_SCRIPT" "$TEST" "$TEST_DIR" "$TEST_DIR"
 

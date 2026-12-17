@@ -1,22 +1,26 @@
 {
   "version": 3,
   "status": "fail",
+  "test-environment": {
+    "bash": "5.3.20(1)-release",
+    "bats": "Bats 1.14.0"
+  },
   "tests": [
     {
       "name": "say one",
       "status": "pass",
-      "test_code": "run bash middle_fails.sh one\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"one\" ]"
+      "test_code": "run bash middle_fails.sh one\nassert_success\nassert_output \"one\""
     },
     {
       "name": "say two",
       "status": "fail",
-      "test_code": "run bash middle_fails.sh two\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"two\" ]",
-      "message": "(in test file middle_fails.bats, line 18)\n  `[ \"$output\" == \"two\" ]' failed\n"
+      "test_code": "run bash middle_fails.sh two\nassert_success\nassert_output \"two\"",
+      "message": "(from function `assert_output' in file bats-extra.bash, line 394,\n in test file middle_fails.bats, line 18)\n  `assert_output \"two\"' failed\n\n-- output differs --\nexpected : two\nactual   : four\n--\n\n"
     },
     {
       "name": "say three",
       "status": "pass",
-      "test_code": "run bash middle_fails.sh three\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"three\" ]"
+      "test_code": "run bash middle_fails.sh three\nassert_success\nassert_output \"three\""
     }
   ]
 }

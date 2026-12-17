@@ -9,26 +9,26 @@
     {
       "name": "say_one",
       "status": "pass",
-      "test_code": "run bash with_tasks.sh one\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"one\" ]",
+      "test_code": "run bash with_tasks.sh one\nassert_success\nassert_output \"one\"",
       "task_id": 1
     },
     {
       "name": "say_two",
       "status": "pass",
-      "test_code": "run bash with_tasks.sh two\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"two\" ]",
+      "test_code": "run bash with_tasks.sh two\nassert_success\nassert_output \"two\"",
       "task_id": 1
     },
     {
       "name": "say_three",
       "status": "fail",
-      "test_code": "run bash with_tasks.sh three\n[ \"$status\" -eq 0 ]\n[ \"$output\" == \"three\" ]",
-      "message": "(in test file with_tasks.bats, line 24)\n  `[ \"$output\" == \"three\" ]' failed\n",
+      "test_code": "run bash with_tasks.sh three\nassert_success\nassert_output \"three\"",
+      "message": "(from function `assert_output' in file bats-extra.bash, line 394,\n in test file with_tasks.bats, line 25)\n  `assert_output \"three\"' failed\n\n-- output differs --\nexpected : three\nactual   : wrong\n--\n\n",
       "task_id": 2
     },
     {
       "name": "say_four",
       "status": "pass",
-      "test_code": "run bash with_tasks.sh two\n[ \"$output\" == \"two\" ]"
+      "test_code": "run bash with_tasks.sh two\nassert_output \"two\""
     }
   ]
 }

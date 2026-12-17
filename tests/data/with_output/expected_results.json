@@ -9,14 +9,14 @@
     {
       "name": "solution prints to fd 3",
       "status": "pass",
-      "test_code": "run bash with_output.sh\n[[ $output == \"Hello, World!\" ]]",
+      "test_code": "run bash with_output.sh\nassert_success\nassert_output \"Hello, World!\"",
       "output": "debug from the solution"
     },
     {
       "name": "failing test with output",
       "status": "fail",
       "test_code": "echo \"first line\" >&3\necho \"# looks like a diagnostic\" >&3\nfalse",
-      "message": "(in test file with_output.bats, line 11)\n  `false' failed\n",
+      "message": "(in test file with_output.bats, line 13)\n  `false' failed\n",
       "output": "first line\n# looks like a diagnostic"
     },
     {

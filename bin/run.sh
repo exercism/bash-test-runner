@@ -13,9 +13,9 @@
 # First runs the tests with bats and saves the TAP output,
 # then parses that TAP file to produce the JSON file.
 
-# the version of the test-runner interface:
+# the features of the test-runner interface that this runner supports:
 # https://github.com/exercism/docs/blob/main/building/tooling/test-runners/interface.md
-readonly INTERFACE_VERSION=3
+readonly FEATURES='{"tests": ["results_per_test", "task_ids"]}'
 
 # the interface limits the per-test "output" to this many characters
 readonly OUTPUT_LIMIT=500
@@ -302,10 +302,10 @@ error() {
     echo "This probably means there was an error running the tests."
 
     jq  --null-input \
-        --argjson version "$INTERFACE_VERSION" \
+        --argjson features "$FEATURES" \
         --arg status "error" \
         --arg message "$(sed -E '/^(suite|begin [0-9]+) /d' "$output_file")" \
-        '{version: $version, status: $status, message: $message}' \
+        '{features: $features, status: $status, message: $message}' \
     > "$json_result_file"
 
     echo "Wrote error report to $json_result_file"
@@ -332,12 +332,12 @@ print_report() {
     local status=$1
     shift
     jq  --null-input \
-        --argjson version "$INTERFACE_VERSION" \
+        --argjson features "$FEATURES" \
         --arg status "$status" \
         --arg bash "$BASH_VERSION" \
         --arg bats "$(bats --version)" \
         '{
-            version: $version,
+            features: $features,
             status: $status,
             "test-environment": {bash: $bash, bats: $bats},
             tests: [

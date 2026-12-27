@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "features": { "tests": ["results_per_test", "task_ids"] },
   "status": "pass",
   "test-environment": {
     "bash": "5.3.20(1)-release",

@@ -11,7 +11,7 @@ actual_matches_expected() {
     # versions change, we won't need to go back and "fix" the expected result
     # files.
 
-    [[ "$(jq .version "$actual")" == "$(jq .version "$expected")" ]] &&
+    [[ "$(jq .features "$actual")" == "$(jq .features "$expected")" ]] &&
     [[ "$(jq .status "$actual")" == "$(jq .status "$expected")" ]] &&
     [[ "$(jq .tests "$actual")" == "$(jq .tests "$expected")" ]] &&
     [[ -n "$(jq '."test-environment".bash' "$actual")" ]] &&

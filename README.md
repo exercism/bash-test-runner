@@ -50,9 +50,24 @@ When you've made modifications to the code that will result in a new "golden" st
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests
 [exercism]: https://exercism.io
 
+## Features
+
+Every `results.json` has a `features` key, which lists the features supported by this test runner.
+It takes the place of the `version` key.
+
+```json
+"features": {
+  "tests": ["results_per_test", "task_ids"]
+}
+```
+
+| Feature | Meaning |
+|---|---|
+| `tests.results_per_test` | `results.json` has a result for each test. |
+| `tests.task_ids` | A test linked to a task has a `task_id`. |
+
 ## Linking tests to tasks
 
-The runner implements version 3 of the test runner interface.
 A test is linked to a task of a concept exercise with a bats tag comment above the test:
 
 ```bash
